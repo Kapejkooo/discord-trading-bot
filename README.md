@@ -1,4 +1,4 @@
-# Kapejko Bot – Discord bot for trading communities
+# Kapejko Discord Bot (verification and trading)
 
 One bot, set up from a web dashboard (log in with Discord, like Dyno):
 

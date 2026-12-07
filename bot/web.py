@@ -142,8 +142,8 @@ class Dashboard:
         right = (f'<span class="muted">{e(s["name"])}</span> &nbsp;<a href="/logout">Log out</a>' if s
                  else '<a class="btn" href="/login">Log in with Discord</a>')
         doc = (f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-               f'<title>{e(title)} – Kapejko Bot</title><link rel="stylesheet" href="/style.css"></head><body>'
-               f'<header><a class="brand" href="/"><b>KAPEJKO BOT</b> <span class="muted">dashboard</span></a>'
+               f'<title>{e(title)} – Kapejko Discord Bot</title><link rel="stylesheet" href="/style.css"></head><body>'
+               f'<header><a class="brand" href="/"><b>KAPEJKO DISCORD BOT</b> <span class="muted">dashboard</span></a>'
                f'<span>{right}</span></header><main>{body}</main>'
                f'<footer>Kapejko Studios · <a href="https://kapejkostudio.de/projects/discord-bot/">About the bot</a> · '
                f'<a href="https://kapejkostudio.de/datenschutz">Datenschutz</a> · <a href="https://kapejkostudio.de/impressum">Impressum</a></footer></body></html>')
@@ -271,7 +271,7 @@ class Dashboard:
 <h2>Verification</h2><p class="muted">Role that members get after pressing the button.</p><select name="verified_role">{role_opts}</select>
 <p class="muted">Text above the button</p><textarea name="welcome_text" rows="3">{e(cfg['welcome_text'])}</textarea>
 <h2>Role picker</h2><p class="muted">Roles members can pick themselves (max 25). The bot's own role must be above them in Server Settings → Roles.</p>{picks or '<p class="muted">No roles yet.</p>'}
-<h2>Trade matcher</h2><p class="muted">Channels where O:/F: posts are read without pinging the bot. In other channels people write @Kapejko Bot.</p>{chans}
+<h2>Trade matcher</h2><p class="muted">Channels where O:/F: posts are read without pinging the bot. In other channels people mention the bot.</p>{chans}
 <p class="muted">Posts older than this many days are ignored</p><input type="number" name="max_age_days" min="1" max="90" value="{cfg['max_age_days']}">
 <p class="save"><button class="btn fill">Save</button></p></form>"""
         return self.page(guild.name, body, s)
