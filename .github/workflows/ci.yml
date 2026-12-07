@@ -10,5 +10,5 @@ jobs:
           python-version: "3.12"
       - run: pip install -r requirements-dev.txt
       - run: python -m pytest -q
-      - run: python -c "import bot.main, bot.cogs.verify, bot.cogs.roles, bot.cogs.market"
+      - run: python -c "import bot.main, bot.cogs.verify, bot.cogs.roles, bot.cogs.market, bot.cogs.matcher, bot.web"
       - run: docker build -t trading-bot .

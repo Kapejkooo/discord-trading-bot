@@ -1,62 +1,55 @@
-# Discord Trading Bot
+# Kapejko Bot – Discord bot for trading communities
 
-A bot for a trading community on Discord. I ran a trading community with 1,200+ members from 2018 to 2023;
-the old bot was lost with a laptop, so this is a clean rebuild with tests.
+One bot, set up from a web dashboard (log in with Discord, like Dyno):
 
-**Invite it:** https://kapejkostudio.de/projects/discord-bot/
+| Feature | What it does | Commands |
+|---|---|---|
+| **Verification** | members press a button and get the verified role | `/setup_verify` |
+| **Role picker** | members pick regions / interests from a dropdown | `/setup_roles` |
+| **Market** | price lists per region, trade log, leaderboard, Excel export | `/price set`, `/price list`, `/trade`, `/leaderboard`, `/export` |
+| **Trade matcher** | reads `O:` (offer) and `F:` (looking for) posts and **privately** tells only the people who fit | `/mytrades`, `/matches`, `/done` |
 
-## What it does
+Every server has its own settings and data – servers never see each other's prices or trades.
+Features can be switched off per server in the dashboard.
 
-| Command | Who | What |
-| --- | --- | --- |
-| `/setup_verify` | admins | posts a "I have read the rules" button – pressing it gives the `Verified` role |
-| `/setup_roles` | admins | posts a dropdown to pick roles (regions, buyer/seller) |
-| `/price set <region> <item> <price>` | traders | sets a price in the regional price list |
-| `/price list <region>` | everyone | shows the price list of a region |
-| `/trade <region> <item> <quantity> <price>` | everyone | logs a trade |
-| `/leaderboard` | everyone | top 10 traders by trade volume |
-| `/export` | admins | all trades as an Excel file |
+Trade post example:
+```
+O: AK Redline, 2x gold bar
+F: Karambit
+```
+If someone else posted `O: Karambit` or `F: gold bar`, both get a silent private message with the link.
 
-Buttons and dropdowns keep working after a restart (persistent views).
+Add the bot and open the dashboard: https://kapejkostudio.de/projects/discord-bot/
 
 ## Tech
-
-- Python 3.12, [discord.py](https://discordpy.readthedocs.io/) 2 with slash commands
-- SQLite (`bot/db.py`) – no Discord code in there, so it is tested on its own with **pytest**
-- Excel export with openpyxl
-- Docker image, GitHub Actions runs the tests and builds the image on every push
+- Python 3.12, discord.py 2 (slash commands, persistent buttons/dropdowns), SQLite
+- Dashboard: aiohttp inside the bot process, Discord OAuth2 login, CSRF-protected forms, permissions checked through the bot
+  (“Manage Server” on that server), no tokens stored; Caddy in front for HTTPS
+- `bot/db.py`, `bot/settings.py`, `bot/trade/` have no Discord code and are tested on their own; the dashboard is tested
+  with a fake bot – `python -m pytest`
+- GitHub Actions runs the tests and builds the Docker image on every push
 
 ```
-bot/
-  main.py          start, loads the cogs, syncs slash commands
-  db.py            prices + trades in SQLite
-  cogs/verify.py   verification button
-  cogs/roles.py    role picker
-  cogs/market.py   prices, trades, leaderboard, export
-tests/test_db.py
+bot/main.py          start: cogs, slash commands, dashboard
+bot/cogs/            verify.py · roles.py · market.py · matcher.py
+bot/web.py           dashboard
+bot/settings.py      per-server settings
+bot/db.py            prices + trade log (per server)
+bot/trade/           O:/F: parser + matching store
 ```
 
 ## Run it
+**Windows:** double-click `start.bat` (asks for the token on first start).
 
-1. Create an application at https://discord.com/developers/applications → **Bot** → copy the token.
-   Turn on **Server Members Intent**.
-2. `cp .env.example .env` and put the token in `.env` (never commit it).
-3. Create the roles `Verified`, `EU`, `NA`, ... on your server and put the bot's role above them.
-4. Start it:
-
-```bash
-pip install -r requirements.txt
-python -m bot.main
-# or
-docker build -t trading-bot . && docker run --env-file .env -v $PWD/data:/app/data trading-bot
+**Linux server, 24/7 with dashboard:**
 ```
+git clone https://github.com/Kapejkooo/discord-trading-bot /opt/discord-trading-bot
+bash /opt/discord-trading-bot/install_server.sh
+```
+It asks for the bot token, the Application ID and the Client Secret, installs a systemd service (runs as its own user,
+restarts on crash and after reboot) and Caddy for HTTPS. Point a DNS record (e.g. `bot.example.com`) at the server
+and add `https://bot.example.com/callback` under Developer Portal → OAuth2 → Redirects.
 
-Tests: `pip install -r requirements-dev.txt && python -m pytest`
+Developer Portal → Bot: switch on **Server Members Intent** and **Message Content Intent**.
 
-## Hosting
-
-Any small Linux server works (for example a 4 € VPS):
-install Docker, copy the folder and `.env`, then
-`docker run -d --restart unless-stopped --env-file .env -v /opt/bot-data:/app/data trading-bot`.
-
-MIT licence – Kacper Nowochodzki
+MIT License · Kacper Nowochodzki · https://kapejkostudio.de

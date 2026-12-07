@@ -6,11 +6,16 @@ from discord import app_commands
 from discord.ext import commands
 from openpyxl import Workbook
 
+from bot.cogs import feature_on
+
 
 class Market(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
         self.db = bot.db
+
+    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+        return await feature_on(interaction, "market")
 
     price = app_commands.Group(name="price", description="Price lists per region")
 
@@ -18,7 +23,7 @@ class Market(commands.Cog):
     @app_commands.default_permissions(manage_messages=True)
     async def price_set(self, interaction: discord.Interaction, region: str, item: str, price: float):
         try:
-            self.db.set_price(region, item, price, interaction.user.id)
+            self.db.set_price(interaction.guild_id, region, item, price, interaction.user.id)
         except ValueError as err:
             await interaction.response.send_message(f"Not saved: {err}", ephemeral=True)
             return
@@ -26,9 +31,9 @@ class Market(commands.Cog):
 
     @price.command(name="list", description="Show the price list of a region")
     async def price_list(self, interaction: discord.Interaction, region: str):
-        rows = self.db.prices(region)
+        rows = self.db.prices(interaction.guild_id, region)
         if not rows:
-            known = ", ".join(self.db.regions()) or "none yet"
+            known = ", ".join(self.db.regions(interaction.guild_id)) or "none yet"
             await interaction.response.send_message(f"No prices for '{region}'. Regions: {known}", ephemeral=True)
             return
         lines = [f"`{r['item']:<20}` {r['price']:>9.2f}" for r in rows]
@@ -39,7 +44,7 @@ class Market(commands.Cog):
     async def trade(self, interaction: discord.Interaction, region: str, item: str,
                     quantity: app_commands.Range[int, 1, 100000], price: float):
         try:
-            trade_id = self.db.log_trade(interaction.user.id, region, item, quantity, price)
+            trade_id = self.db.log_trade(interaction.guild_id, interaction.user.id, region, item, quantity, price)
         except ValueError as err:
             await interaction.response.send_message(f"Not saved: {err}", ephemeral=True)
             return
@@ -48,7 +53,7 @@ class Market(commands.Cog):
 
     @app_commands.command(description="Top traders by trade volume")
     async def leaderboard(self, interaction: discord.Interaction):
-        rows = self.db.leaderboard(10)
+        rows = self.db.leaderboard(interaction.guild_id, 10)
         if not rows:
             await interaction.response.send_message("No trades yet.")
             return
@@ -63,7 +68,7 @@ class Market(commands.Cog):
         ws = wb.active
         ws.title = "Trades"
         ws.append(["ID", "User ID", "Region", "Item", "Quantity", "Price", "Created (UTC)"])
-        for r in self.db.all_trades():
+        for r in self.db.all_trades(interaction.guild_id):
             ws.append(list(r))
         buf = io.BytesIO()
         wb.save(buf)
